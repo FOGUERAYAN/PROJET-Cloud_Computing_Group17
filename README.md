@@ -1,8 +1,9 @@
 # Cap90
 
-Cap90 aide les étudiants qui arrivent dans la Métropole Européenne de Lille pendant leurs 90 premiers jours.
+Cap90 accompagne les personnes qui s'installent dans la Métropole Européenne de Lille (étudiants internationaux, salariés expatriés, personnes réfugiées) pendant leurs 90 premiers jours.
 L'utilisateur répond à 5 questions et obtient un rétroplanning daté de ses démarches administratives.
-Un coffre-fort de justificatifs et un espace de dons entre habitants arriveront ensuite.
+Un coffre-fort permet de déposer ses justificatifs et de les partager par un lien temporaire.
+Un espace de dons entre habitants arrivera ensuite.
 
 Projet de Cloud Computing, JUNIA ISEN. L'application tourne dans un conteneur Docker sur une VM Azure,
 derrière un Load Balancer. Elle utilise Azure Table Storage et Azure Blob Storage via une Managed Identity.
@@ -41,7 +42,8 @@ et l'infrastructure sont dans le dépôt
   La période d'un an commence à la date de validation du visa (date où l'étape est cochée dans le planning)
   et recommence à chaque anniversaire. Les heures étant saisies par mois, une période compte les 12 mois
   à partir du mois de validation. Couleur primaire sous 80 %, alerte de 80 à 100 %, retard au-delà.
-- Coffre-fort : page d'attente.
+- Coffre-fort : dépôt de justificatifs (PDF, JPG ou PNG, 10 Mo au maximum) dans un conteneur Blob privé, sous un préfixe par utilisateur,
+  et lien de partage de 24 h en User Delegation SAS (voir la section Coffre-fort).
 - `/health` : renvoie `{"status": "ok"}` sans accéder au stockage (sonde du Load Balancer).
 
 Les délais du catalogue (`app/data/demarches.json`) sont indicatifs et marqués `"a_verifier": true`.
@@ -340,4 +342,9 @@ Le workflow [`ci.yml`](.github/workflows/ci.yml) s'exécute sur chaque Pull Requ
 | `docker-build` | construction de l'image Docker |
 | `gitleaks` | recherche de secrets dans tout l'historique Git |
 
-La publication de l'image dans Azure Container Registry sera ajoutée si l'authentification de GitHub Actions vers Azure (OIDC) est autorisée sur Azure for Students.
+Deux autres workflows s'exécutent après une CI verte sur `main` (ou à la demande), avec une authentification de GitHub Actions vers Azure par OIDC, sans mot de passe :
+
+| Workflow | Rôle |
+| --- | --- |
+| [`publish.yml`](.github/workflows/publish.yml) | construit l'image et la publie dans Azure Container Registry, taguée avec le SHA du commit (jamais `latest`) |
+| [`deploy-function.yml`](.github/workflows/deploy-function.yml) | déploie le dossier `function/` dans l'Azure Function |
